@@ -1,0 +1,10 @@
+# Core ML & Hugging Face fine-tuning / inference (Colab T4 / GPU recommended)
+torch>=2.2.0
+transformers>=4.45.0
+peft>=0.13.0
+accelerate>=0.34.0
+datasets>=2.20.0
+trl>=0.11.0
+bitsandbytes>=0.43.3
+sentencepiece>=0.2.0
+protobuf>=4.25.0

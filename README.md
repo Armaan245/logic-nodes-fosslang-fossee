@@ -16,8 +16,11 @@ Submission repository for the FOSSEE OpenFOAM GUI screening tasks, organized so 
 │   ├── requirements.txt    # Pinned PyQt6 dependencies
 │   ├── samples/            # Sample circuit files (optional)
 │   └── themes.py           # Dark and Light QSS stylesheets
-└── Task_2/                 # FossLang translator (placeholder — not started yet)
-    └── README.md
+└── Task_2/                 # FossLang-to-Python translator (4-bit QLoRA fine-tuning)
+    ├── README.md
+    ├── train_qlora.ipynb   # Colab T4 QLoRA training & evaluation notebook
+    ├── results/            # Evaluation metrics and predictions
+    └── adapters/           # Ignored in Git; full checkpoint shards from trl
 ```
 
 ## Task 1 — Logic Nodes (PyQt6)
@@ -70,10 +73,17 @@ If your virtual environment is located at the repository root instead:
 
 ## Task 2 — FossLang Translator
 
-Not started yet. See [`Task_2/README.md`](Task_2/README.md).
+Fine-tuned `Qwen/Qwen2.5-Coder-1.5B-Instruct` using **4-bit QLoRA** on a Google Colab T4 GPU (**2 epochs / 50 steps**; training loss `1.192554` → `0.248471`). See [`Task_2/README.md`](Task_2/README.md) for full details, scripts, and reproduction steps.
+
+| Run | Syntax Valid | Pass@1 | Failures / Notes |
+| --- | :---: | :---: | --- |
+| Zero-shot baseline | `30/30 (100.0%)` | `29/30 (96.7%)` | 1 failure: `test_008` (`endpoint_diff_len`, `IndexError`) |
+| 4-bit QLoRA checkpoint eval | `30/30 (100.0%)` | `28/30 (93.3%)` | 2 failures: `test_009`, `test_010` (392 LoRA tensors loaded, `unexpected: 392`) |
+
+> **Artifact note:** `trl` emitted full checkpoint shards (`model.safetensors`, ~1.7 GB) rather than PEFT-only `adapter_config.json` files, so `Task_2/adapters/` remains ignored in Git via `.gitignore`.
 
 ## AI-Usage Disclosure
 
-- **AI-assisted:** Environment troubleshooting, repository reorganization (`Task_1/` and `Task_2/` layout), `.gitignore`, README documentation drafting, and Git setup assistance.
+- **AI-assisted:** Environment troubleshooting, repository reorganization (`Task_1/` and `Task_2/` layout), `.gitignore`, README documentation drafting, Git setup assistance, and Colab QLoRA debugging/evaluation and drafting for `Task_2/train_qlora.ipynb`.
 - **Application code (`Task_1/*.py`):** Developed interactively with AI assistance during drafting/debugging; please update this section before final submission to specify which components were written directly vs. AI-assisted and how you personally reviewed and tested each feature (wiring, cycle detection, JSON save/load, export, theme switching).
-- **Manual verification:** `Task_1/requirements.txt` was checked against `pip freeze` in the local `venv`, and `PyQt6.QtWidgets` import and module syntax were verified locally.
+- **Manual verification:** `Task_1/requirements.txt` was checked against `pip freeze` in the local `venv`, and `PyQt6.QtWidgets` import and module syntax were verified locally. For `Task_2`, `Task_2/results/metrics.json`, `Task_2/results/predictions.json`, and `Task_2/train_qlora.ipynb` were manually verified as synced and present in the repo.

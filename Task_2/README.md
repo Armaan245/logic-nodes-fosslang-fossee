@@ -146,3 +146,18 @@ python Task_2/translate.py --file sample.fl --model Qwen/Qwen2.5-Coder-0.5B-Inst
 
 - **AI-assisted scaffolding:** Directory setup, `generate_dataset.py`, `eval.py`, `translate.py`, `requirements.txt`, and this starter `README.md` were created with AI assistance.
 - **Manual review & execution:** Before submission, update this section to record what you personally reviewed, modified, trained on Colab T4, and verified (dataset checks, zero-shot vs. LoRA numbers, failure analysis, and CLI translation smoke tests).
+
+## 4-Bit QLoRA Fine-Tuning (Qwen/Qwen2.5-Coder-1.5B-Instruct)
+
+- **Notebook:** `Task_2/train_qlora.ipynb` (exported from `fosslang_qlora_t4.ipynb`), trained on a Google Colab T4 for **2 epochs / 50 steps**.
+- **Training loss:** `1.192554` → `0.248471`.
+
+### Evaluation Results (`Task_2/results/metrics.json`)
+
+| Run | Syntax Validity (`ast.parse`) | Pass@1 (30 held-out programs) | Failures |
+| --- | :---: | :---: | --- |
+| Zero-shot baseline (`Qwen/Qwen2.5-Coder-1.5B-Instruct`) | `30/30` (`100.0%`) | `29/30` (`96.7%`) | `test_008` / `endpoint_diff_len` (`IndexError`: emitted `seq[last_idx]` instead of `seq[last_idx - 1]`) |
+| 4-bit QLoRA checkpoint eval (`qwen2.5-coder-1.5b-qlora`) | `30/30` (`100.0%`) | `28/30` (`93.3%`) | `test_009` / `list_literal_middle` (`AssertionError: got 40, expected 30`); `test_010` / `weighted_first_three` (`AssertionError: got 13, expected 23`) |
+
+- **Adapter loading note:** The checkpoint evaluation loaded **392 LoRA tensors** (`unexpected: 392`) from `/content/repo/Task_2/adapters/qwen2.5-coder-1.5b-qlora`.
+- **Artifact handling:** `trl` saved a checkpoint containing `model.safetensors` (~1.7 GB) instead of PEFT-only `adapter_config.json` files, so `Task_2/adapters/` remains ignored in the root `.gitignore`.

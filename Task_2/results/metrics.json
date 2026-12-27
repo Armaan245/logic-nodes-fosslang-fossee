@@ -1,0 +1,87 @@
+{
+  "latest_mode": "zero-shot",
+  "runs": {
+    "zero-shot": {
+      "timestamp_utc": "2026-12-27T11:10:27.821538+00:00",
+      "mode": "zero-shot",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "adapter": null,
+      "test_file": "/content/repo/Task_2/data/test.json",
+      "total_programs": 30,
+      "syntax_valid_count": 30,
+      "syntax_validity_rate": 1.0,
+      "pass_at_1_count": 29,
+      "pass_at_1_rate": 0.9667,
+      "by_category": {
+        "arithmetic_vars": {
+          "total": 5,
+          "syntax_valid": 5,
+          "pass_at_1": 5
+        },
+        "lists_1based": {
+          "total": 6,
+          "syntax_valid": 6,
+          "pass_at_1": 5
+        },
+        "conditionals": {
+          "total": 6,
+          "syntax_valid": 6,
+          "pass_at_1": 6
+        },
+        "loops_functions": {
+          "total": 6,
+          "syntax_valid": 6,
+          "pass_at_1": 6
+        },
+        "compositional": {
+          "total": 7,
+          "syntax_valid": 7,
+          "pass_at_1": 7
+        }
+      },
+      "failure_samples": [
+        {
+          "id": "test_008",
+          "category": "lists_1based",
+          "fn_name": "endpoint_diff_len",
+          "syntax_valid": true,
+          "error_type": "IndexError",
+          "error": "Test #0 raised IndexError: list index out of range",
+          "failed_test": {
+            "index": 0,
+            "args": [
+              [
+                2,
+                5,
+                11
+              ]
+            ],
+            "expected": 9
+          },
+          "fosslang": "fn endpoint_diff_len(seq) ->\n    set last_idx := len(seq);\n    give seq@last_idx - seq@1;\nend",
+          "reference_python": "def endpoint_diff_len(seq):\n    last_idx = len(seq)\n    return seq[last_idx - 1] - seq[0]",
+          "predicted_python": "def endpoint_diff_len(seq):\n    last_idx = len(seq)\n    return seq[last_idx] - seq[0]"
+        }
+      ]
+    },
+    "qlora_ckpt_eval": {
+      "checkpoint_dir": "/content/repo/Task_2/adapters/qwen2.5-coder-1.5b-qlora",
+      "lora_tensors_loaded": 392,
+      "syntax_valid": 30,
+      "pass_at_1": 28,
+      "total": 30,
+      "failures": [
+        {
+          "id": "test_009",
+          "fn_name": "list_literal_middle",
+          "error": "AssertionError: got 40, expected 30"
+        },
+        {
+          "id": "test_010",
+          "fn_name": "weighted_first_three",
+          "error": "AssertionError: got 13, expected 23"
+        }
+      ]
+    }
+  }
+}

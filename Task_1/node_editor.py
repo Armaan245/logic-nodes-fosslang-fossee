@@ -13,6 +13,7 @@ class NodeScene(QGraphicsScene):
         self.nodes = {}
         self.edges = []
         self.temp_edge = None
+        self.on_change = None  # set by MainWindow to record undo history
         self.setSceneRect(-2000, -2000, 4000, 4000)
         self._bg_color = QColor("#18181b")
         self._grid_color = QColor("#27272a")
@@ -26,7 +27,16 @@ class NodeScene(QGraphicsScene):
         self.addItem(node)
         self.nodes[node_id] = node
         evaluate_scene(self)
+        self.commit()
         return node
+
+    def commit(self):
+        if self.on_change:
+            self.on_change()
+
+    def input_changed(self):
+        evaluate_scene(self)
+        self.commit()
 
     def find_node_at(self, pos: QPointF):
         item = self.itemAt(pos, QTransform())
@@ -82,8 +92,6 @@ class NodeEditorView(QGraphicsView):
         self.setViewportUpdateMode(QGraphicsView.ViewportUpdateMode.FullViewportUpdate)
         self.setAcceptDrops(True)
         self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
-        self._press_pos = None
-        self._clicked_input_node = None
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasFormat("application/x-qabstractitemmodeldatalist"):
@@ -115,11 +123,6 @@ class NodeEditorView(QGraphicsView):
                 self.scene_obj.addItem(self.scene_obj.temp_edge)
                 event.accept()
                 return
-
-            # 2. Remember if the press started on an Input node body (for click-to-toggle)
-            node = self.scene_obj.find_node_at(pos)
-            self._press_pos = pos
-            self._clicked_input_node = node if (node and node.node_type == "Input") else None
 
         super().mousePressEvent(event)
 
@@ -155,40 +158,28 @@ class NodeEditorView(QGraphicsView):
                     self.scene_obj.addItem(edge)
                     self.scene_obj.edges.append(edge)
                     evaluate_scene(self.scene_obj)
+                    self.scene_obj.commit()
 
                 event.accept()
                 return
-
-            # Toggle Input value only if it was a clean click (not a drag)
-            if self._clicked_input_node is not None and self._press_pos is not None:
-                if (pos - self._press_pos).manhattanLength() < 6:
-                    node = self._clicked_input_node
-                    node.value = 0 if int(bool(node.value)) == 1 else 1
-                    evaluate_scene(self.scene_obj)
-            self._clicked_input_node = None
-            self._press_pos = None
 
         super().mouseReleaseEvent(event)
+        # Records node moves; unchanged scenes are ignored by the history
+        self.scene_obj.commit()
 
-    def mouseDoubleClickEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
-            pos = self.mapToScene(event.position().toPoint())
-            node = self.scene_obj.find_node_at(pos)
-            if node is not None and node.node_type == "Write Output":
-                evaluate_scene(self.scene_obj)
-                path, _ = QFileDialog.getSaveFileName(
-                    self,
-                    "Save Output",
-                    "output.txt",
-                    "Text Files (*.txt);;All Files (*)",
-                )
-                if path:
-                    if not path.endswith(".txt"):
-                        path += ".txt"
-                    content = f"{node.node_id} ({node.node_type}): {node.status_text}\n"
-                    with open(path, "w", encoding="utf-8") as f:
-                        f.write(content)
-                    QMessageBox.information(self, "Saved", f"Wrote output to:\n{path}")
-                event.accept()
-                return
-        super().mouseDoubleClickEvent(event)
+    def write_output(self, node):
+        evaluate_scene(self.scene_obj)
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Save Output", "output.txt", "Text Files (*.txt);;All Files (*)"
+        )
+        if not path:
+            return
+        if not path.endswith(".txt"):
+            path += ".txt"
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(f"{node.node_id} ({node.node_type}): {node.status_text}\n")
+        except OSError as exc:
+            QMessageBox.critical(self, "Save Error", f"Failed to save file:\n{exc}")
+            return
+        QMessageBox.information(self, "Saved", f"Wrote output to:\n{path}")

@@ -170,6 +170,7 @@ class MainWindow(QMainWindow):
         if initial_data:
             self._deserialize_scene(view.scene_obj, initial_data)
         self._push_snapshot(view)
+        view.scene_obj.on_change = lambda: self._push_snapshot(view)
         return view
 
     def _close_tab(self, index: int):
@@ -218,6 +219,7 @@ class MainWindow(QMainWindow):
 
             node = NodeItem(nd["type"], new_id)
             node.value = nd.get("value", 0 if nd["type"] == "Input" else None)
+            node.sync_field()
             node.setPos(QPointF(nd["x"] + offset[0], nd["y"] + offset[1]))
             node.setSelected(select_new)
             scene.addItem(node)

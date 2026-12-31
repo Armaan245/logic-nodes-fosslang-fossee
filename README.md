@@ -14,7 +14,6 @@ Submission repository for the FOSSEE OpenFOAM GUI screening tasks, organized so 
 │   ├── node_editor.py      # QGraphicsScene / QGraphicsView canvas, drag-drop, wiring, .txt export
 │   ├── nodes.py            # NodeItem & cubic Bezier EdgeItem graphics items
 │   ├── requirements.txt    # Pinned PyQt6 dependencies
-│   ├── samples/            # Sample circuit files (optional)
 │   └── themes.py           # Dark and Light QSS stylesheets
 └── Task_2/                 # FossLang-to-Python translator (4-bit QLoRA fine-tuning)
     ├── README.md
@@ -63,9 +62,9 @@ If your virtual environment is located at the repository root instead:
 - **Tabbed editor:** Multiple closable circuit tabs via `QTabWidget` (`File → New`, `Ctrl+N`).
 - **Drag-and-drop node palette:** Left dock with `Input`, `AND`, `OR`, `NOT`, `NAND`, `NOR`, `XOR`, `XNOR`, `Output`, and `Write Output` nodes.
 - **Cubic Bezier wiring:** Drag from an amber output socket to a blue input socket (`QPainterPath.cubicTo`), blocking self-connections and duplicate incoming wires on the same input pin.
-- **Click-to-toggle inputs:** Left-clicking an `Input` node flips its value between `0` and `1` and re-evaluates the circuit.
+- **Input field:** Each `Input` node has a text field that accepts `0` or `1`; the circuit re-evaluates as you type.
 - **DFS evaluation with cycle detection:** Recursive memoized DFS computes gate outputs in real time and marks cyclic paths with `ERR: LOOP` (and unconnected inputs with `Pin: --`).
-- **`Write Output` `.txt` export:** Double-clicking a `Write Output` node opens a save dialog and writes `<node_id> (Write Output): <status>` to a `.txt` file.
+- **`Write Output` `.txt` export:** Clicking the `Write .txt` button on a `Write Output` node opens a save dialog and writes `<node_id> (Write Output): <status>` to a `.txt` file.
 - **JSON save/load:** `File → Save` and `File → Open` serialize and restore circuit nodes, positions, values, and edges.
 - **Undo/redo:** Per-tab snapshot history accessible from `Edit → Undo` / `Edit → Redo`.
 - **Cut / Copy / Paste / Delete:** Selection editing with remapped node IDs on paste (`Edit` menu and standard shortcuts including `Delete`/`Backspace`).

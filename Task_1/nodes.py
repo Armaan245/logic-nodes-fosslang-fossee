@@ -1,6 +1,10 @@
-from PyQt6.QtWidgets import QGraphicsItem, QGraphicsPathItem
-from PyQt6.QtGui import QPainter, QColor, QPen, QBrush, QFont, QPainterPath
-from PyQt6.QtCore import QRectF, QPointF, Qt
+from PyQt6.QtWidgets import (
+    QGraphicsItem, QGraphicsPathItem, QGraphicsProxyWidget, QLineEdit, QPushButton,
+)
+from PyQt6.QtGui import (
+    QPainter, QColor, QPen, QBrush, QFont, QPainterPath, QRegularExpressionValidator,
+)
+from PyQt6.QtCore import QRectF, QPointF, Qt, QRegularExpression, QTimer
 
 
 NODE_INPUT_COUNTS = {
@@ -37,6 +41,46 @@ class NodeItem(QGraphicsItem):
             | QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges
         )
 
+        # Real widgets embedded in the node body
+        self.field = None
+        if node_type == "Input":
+            self.field = QLineEdit(str(self.value))
+            self.field.setValidator(QRegularExpressionValidator(QRegularExpression("[01]")))
+            self.field.setPlaceholderText("0 or 1")
+            self.field.setStyleSheet("background:#18181b; color:#bbf7d0; border:1px solid #52525b;")
+            self.field.textChanged.connect(self._on_text)
+            self.field.returnPressed.connect(self.field.clearFocus)
+            self._embed(self.field, 18, 40)
+        elif node_type == "Write Output":
+            self.height = 100
+            button = QPushButton("Write .txt")
+            button.setStyleSheet("background:#059669; color:white; border:none; border-radius:4px;")
+            # Deferred so the file dialog opens after the click has finished
+            button.clicked.connect(lambda: QTimer.singleShot(0, self._write))
+            self._embed(button, 18, 66)
+
+    def _embed(self, widget, x, y):
+        widget.setFixedSize(114, 24)
+        proxy = QGraphicsProxyWidget(self)
+        proxy.setWidget(widget)
+        proxy.setPos(x, y)
+
+    def _on_text(self, text: str):
+        new_value = int(text or 0)
+        scene = self.scene()
+        if new_value != self.value and scene is not None:
+            self.value = new_value
+            scene.input_changed()
+
+    def sync_field(self):
+        if self.field is not None:
+            self.field.blockSignals(True)
+            self.field.setText(str(int(bool(self.value))))
+            self.field.blockSignals(False)
+
+    def _write(self):
+        self.scene().views()[0].write_output(self)
+
     def boundingRect(self) -> QRectF:
         return QRectF(-12, -2, self.width + 24, self.height + 4)
 
@@ -72,11 +116,7 @@ class NodeItem(QGraphicsItem):
 
         # Value / status readout inside body
         painter.setFont(QFont("Sans", 9))
-        if self.node_type == "Input":
-            label = f"Val: {self.value} (click)"
-            painter.setPen(QColor("#bbf7d0"))
-            painter.drawText(QRectF(18, 36, self.width - 28, 24), label)
-        elif self.status_text:
+        if self.node_type != "Input" and self.status_text:
             painter.setPen(QColor("#e4e4e7"))
             painter.drawText(QRectF(18, 36, self.width - 28, 24), self.status_text)
 

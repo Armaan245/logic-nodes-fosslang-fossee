@@ -12,10 +12,12 @@ Task_2/
 │   └── test.json         # 30 held-out programs with unit tests (zero train overlap)
 ├── results/
 │   ├── metrics.json      # Per-mode Syntax Validity & Pass@1 + failure samples
-│   └── predictions.json  # Per-program raw outputs, stripped code, and test results
+│   └── predictions_<mode>.json  # Per-program raw outputs, stripped code, and test results
 ├── eval.py               # Zero-shot & LoRA evaluation harness (ast.parse + Pass@1)
 ├── generate_dataset.py   # Deterministic dataset generator (random.Random(42))
 ├── requirements.txt      # ML / LoRA / inference dependencies
+├── train_lora.py         # QLoRA training, saves the adapter only
+├── train_qlora.ipynb     # Colab notebook that runs the whole pipeline
 ├── translate.py          # CLI translator (--file / --code, optional --adapter / --model)
 └── README.md
 ```
@@ -60,13 +62,14 @@ pip install -r Task_2/requirements.txt
 python Task_2/eval.py --mode zero-shot --load-in-4bit
 
 # LoRA fine-tuned model
+python Task_2/train_lora.py
 python Task_2/eval.py --mode lora --adapter Task_2/adapters/qwen-fosslang-lora --load-in-4bit
 
 # Optional smaller model
 python Task_2/eval.py --mode zero-shot --model Qwen/Qwen2.5-Coder-0.5B-Instruct
 ```
 
-Results are saved to `Task_2/results/metrics.json` (preserving both `zero-shot` and `lora` runs under `"runs"`) and `Task_2/results/predictions.json`.
+Results are saved to `Task_2/results/metrics.json` (preserving both `zero-shot` and `lora` runs under `"runs"`) and `Task_2/results/predictions_<mode>.json`.
 
 ### 4. Translate CLI
 
@@ -81,83 +84,30 @@ python Task_2/translate.py --file sample.fl --adapter Task_2/adapters/qwen-fossl
 python Task_2/translate.py --file sample.fl --model Qwen/Qwen2.5-Coder-0.5B-Instruct
 ```
 
-## Zero-Shot vs. LoRA Comparison
+## Approach (Option A: QLoRA)
 
-*Populate after running `eval.py` in both modes on the 30 held-out programs in `Task_2/data/test.json`.*
+The same short prompt, with no FossLang grammar, is used for the zero-shot baseline, training, evaluation and the CLI, so the only difference between the two runs is the adapter.
 
-| Metric | Zero-Shot (`Qwen2.5-Coder-1.5B-Instruct`) | LoRA Fine-Tuned | Delta |
-| --- | :---: | :---: | :---: |
-| Syntax Validity Rate (`ast.parse`) | _TBD_ / 30 (_TBD%_) | _TBD_ / 30 (_TBD%_) | _TBD_ |
-| Pass@1 (all unit tests pass) | _TBD_ / 30 (_TBD%_) | _TBD_ / 30 (_TBD%_) | _TBD_ |
-| Arithmetic & vars (5) | _TBD_ | _TBD_ | _TBD_ |
-| 1-based lists & length (6) | _TBD_ | _TBD_ | _TBD_ |
-| Conditionals (6) | _TBD_ | _TBD_ | _TBD_ |
-| Inclusive loops (6) | _TBD_ | _TBD_ | _TBD_ |
-| Compositional (7) | _TBD_ | _TBD_ | _TBD_ |
+| Setting | Value |
+| --- | --- |
+| Base model | `Qwen/Qwen2.5-Coder-1.5B-Instruct` |
+| Quantization | 4-bit NF4, double quant, fp16 compute |
+| LoRA r / alpha / dropout | 16 / 32 / 0.05 |
+| Target modules | q, k, v, o, gate, up, down projections |
+| Learning rate / scheduler | 2e-4, cosine |
+| Batch size / grad accumulation | 4 / 2 |
+| Epochs / seed | 3 / 42 |
 
-## Failure Case Analysis
+## Zero-Shot vs. Taught Model
 
-*Document 2–3 representative failure cases from `Task_2/results/metrics.json` (`failure_samples`) after evaluation.*
+_Fill in from the table printed by `eval.py` after both runs._
 
-### Failure Case 1: _`<fn_name>` — e.g., 1-based indexing off-by-one_
-- **Mode:** _Zero-Shot / LoRA_
-- **Error type:** _e.g., `AssertionError` / `IndexError`_
-- **Root cause:** _Describe why the model failed (e.g., emitted `arr[i]` instead of `arr[i - 1]`)._
-- **Fix / takeaway:** _How fine-tuning data or prompting addresses it._
+## Failure Cases
 
-### Failure Case 2: _`<fn_name>` — e.g., exclusive loop bound_
-- **Mode:** _Zero-Shot / LoRA_
-- **Error type:** _e.g., `AssertionError`_
-- **Root cause:** _Describe why the model failed (e.g., emitted `range(a, b)` instead of `range(a, b + 1)`)._
-- **Fix / takeaway:** _Note whether LoRA resolved the boundary condition._
-
-### Failure Case 3: _`<fn_name>` — e.g., DSL syntax leak or nested conditional_
-- **Mode:** _Zero-Shot / LoRA_
-- **Error type:** _e.g., `SyntaxError`_
-- **Root cause:** _Describe why the model failed (e.g., left `end` or `:=` token in output)._
-- **Fix / takeaway:** _Note post-processing or training-set coverage adjustments._
-
-## Fine-Tuning Hyperparameters
-
-*Record the exact configuration used for your LoRA / QLoRA run.*
-
-| Hyperparameter | Planned / Default Value | Final Value Used |
-| --- | --- | --- |
-| Base model | `Qwen/Qwen2.5-Coder-1.5B-Instruct` | _TBD_ |
-| Quantization | 4-bit NF4 (`bitsandbytes`, double quant, fp16 compute) | _TBD_ |
-| LoRA rank (`r`) / alpha | `16` / `32` | _TBD_ |
-| LoRA dropout | `0.05` | _TBD_ |
-| Target modules | `q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj` | _TBD_ |
-| Learning rate / scheduler | `2e-4`, cosine, warmup `0.05` | _TBD_ |
-| Batch size / grad accum | `4` / `4` (effective `16`) | _TBD_ |
-| Epochs | `3` | _TBD_ |
-| Max sequence length | `512` | _TBD_ |
-| Random seed | `42` | _TBD_ |
-
-## Colab T4 Notes
-
-- **GPU / VRAM:** Google Colab free-tier NVIDIA T4 (15–16 GB VRAM).
-- **4-bit QLoRA (`--load-in-4bit`):** Comfortably fits `Qwen/Qwen2.5-Coder-1.5B-Instruct` during both training and evaluation with plenty of headroom; `0.5B-Instruct` runs even faster in fp16 without quantization.
-- **Training runtime:** With 400 short examples and 3 epochs on a T4, expect ~2–5 minutes of training.
-- **Artifact handling:** Save only the PEFT adapter directory (`model.save_pretrained("Task_2/adapters/qwen-fosslang-lora")` and `tokenizer.save_pretrained(...)`) rather than merging full base weights. Download `Task_2/results/metrics.json` and `predictions.json` back into the repo.
-- **Deterministic generation:** `eval.py` and `translate.py` use greedy decoding (`do_sample=False`) for reproducible Pass@1 evaluation.
+_Fill in 2-3 cases from `failure_samples` in `results/metrics.json`._
 
 ## AI-Usage Disclosure
 
-- **AI-assisted scaffolding:** Directory setup, `generate_dataset.py`, `eval.py`, `translate.py`, `requirements.txt`, and this starter `README.md` were created with AI assistance.
-- **Manual review & execution:** Before submission, update this section to record what you personally reviewed, modified, trained on Colab T4, and verified (dataset checks, zero-shot vs. LoRA numbers, failure analysis, and CLI translation smoke tests).
-
-## 4-Bit QLoRA Fine-Tuning (Qwen/Qwen2.5-Coder-1.5B-Instruct)
-
-- **Notebook:** `Task_2/train_qlora.ipynb` (exported from `fosslang_qlora_t4.ipynb`), trained on a Google Colab T4 for **2 epochs / 50 steps**.
-- **Training loss:** `1.192554` → `0.248471`.
-
-### Evaluation Results (`Task_2/results/metrics.json`)
-
-| Run | Syntax Validity (`ast.parse`) | Pass@1 (30 held-out programs) | Failures |
-| --- | :---: | :---: | --- |
-| Zero-shot baseline (`Qwen/Qwen2.5-Coder-1.5B-Instruct`) | `30/30` (`100.0%`) | `29/30` (`96.7%`) | `test_008` / `endpoint_diff_len` (`IndexError`: emitted `seq[last_idx]` instead of `seq[last_idx - 1]`) |
-| 4-bit QLoRA checkpoint eval (`qwen2.5-coder-1.5b-qlora`) | `30/30` (`100.0%`) | `28/30` (`93.3%`) | `test_009` / `list_literal_middle` (`AssertionError: got 40, expected 30`); `test_010` / `weighted_first_three` (`AssertionError: got 13, expected 23`) |
-
-- **Adapter loading note:** The checkpoint evaluation loaded **392 LoRA tensors** (`unexpected: 392`) from `/content/repo/Task_2/adapters/qwen2.5-coder-1.5b-qlora`.
-- **Artifact handling:** `trl` saved a checkpoint containing `model.safetensors` (~1.7 GB) instead of PEFT-only `adapter_config.json` files, so `Task_2/adapters/` remains ignored in the root `.gitignore`.
+- The directory setup, `generate_dataset.py`, `eval.py`, `translate.py`, `requirements.txt` and the starter README were created with AI assistance.
+- `train_lora.py`, `train_qlora.ipynb`, and the prompt, adapter-loading and results-saving changes in `eval.py` were written by Claude.
+- _Add what you reviewed, ran and changed yourself._

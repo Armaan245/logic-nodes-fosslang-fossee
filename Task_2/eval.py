@@ -31,17 +31,9 @@ DEFAULT_MODEL = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
 DEFAULT_TEST_FILE = SCRIPT_DIR / "data" / "test.json"
 DEFAULT_OUTPUT_DIR = SCRIPT_DIR / "results"
 
-SYSTEM_PROMPT = (
-    "You are a compiler that translates FossLang programs into clean, idiomatic Python 3.\n"
-    "Rules:\n"
-    "- `set x := expr;` -> `x = expr`\n"
-    "- `list a := [e1, e2, ...];` -> `a = [e1, e2, ...]`\n"
-    "- 1-based indexing: `a@1` -> `a[0]`, `a@k` -> `a[k - 1]`, `len(a)` -> `len(a)`\n"
-    "- `when (cond) do ... otherwise ... end` -> `if cond: ... else: ...`\n"
-    "- Inclusive loop: `loop i from a to b do ... end` -> `for i in range(a, b + 1):`\n"
-    "- Function: `fn name(p1, p2) -> ... give expr; end` -> `def name(p1, p2): ... return expr`\n"
-    "Output ONLY the Python 3 code with no explanation or markdown fences."
-)
+# Used for zero-shot, training, LoRA evaluation and the CLI. It deliberately contains
+# no FossLang grammar, as the task requires for the zero-shot baseline.
+SYSTEM_PROMPT = "Translate FossLang programs to Python 3. Output only the Python code."
 
 _FENCE_RE = re.compile(r"```(?:python3?|py)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
@@ -249,8 +241,14 @@ def load_model_and_tokenizer(
         adapter_dir = Path(adapter_path)
         if not adapter_dir.exists():
             raise FileNotFoundError(f"Adapter path not found: {adapter_dir}")
+        if not (adapter_dir / "adapter_config.json").is_file():
+            raise FileNotFoundError(f"No adapter_config.json in {adapter_dir}: not a LoRA adapter")
         print(f"Loading LoRA adapter from {adapter_dir}...", file=sys.stderr)
         model = PeftModel.from_pretrained(model, str(adapter_dir))
+        # LoRA B matrices start at zero. All zeros means no trained weights were loaded.
+        lora_b = [p for n, p in model.named_parameters() if "lora_B" in n]
+        if not any(p.abs().sum().item() > 0 for p in lora_b):
+            raise RuntimeError("Adapter weights did not load (all LoRA B matrices are zero).")
 
     model.eval()
     return model, tokenizer
@@ -411,7 +409,7 @@ def _save_results(
         "mode": mode,
         "model": model_id,
         "adapter": adapter_path,
-        "test_file": str(test_file),
+        "test_file": test_file.name,
         **summary,
     }
     runs[mode] = run_payload
@@ -422,7 +420,7 @@ def _save_results(
     }
     metrics_path.write_text(json.dumps(metrics_doc, indent=2) + "\n", encoding="utf-8")
 
-    pred_path = predictions_out or (output_dir / "predictions.json")
+    pred_path = predictions_out or (output_dir / f"predictions_{mode}.json")
     pred_doc = {
         "mode": mode,
         "model": model_id,
@@ -433,6 +431,15 @@ def _save_results(
 
     print(f"Saved metrics -> {metrics_path}")
     print(f"Saved predictions -> {pred_path}")
+
+    if {"zero-shot", "lora"} <= runs.keys():
+        print("\n| Metric | Zero-shot | LoRA |\n| --- | --- | --- |")
+        for label, key in (("Syntax validity", "syntax_valid"), ("Pass@1", "pass_at_1")):
+            cells = [
+                f"{r[key + '_count']}/{r['total_programs']}"
+                for r in (runs["zero-shot"], runs["lora"])
+            ]
+            print(f"| {label} | {cells[0]} | {cells[1]} |")
 
 
 def parse_args() -> argparse.Namespace:

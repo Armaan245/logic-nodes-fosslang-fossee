@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""CLI translator for converting FossLang code to Python 3.
-
-Examples:
-  python translate.py --code "fn add1(x) -> set y := x + 1; give y; end"
-  python translate.py --file example.fl --adapter adapters/qwen-fosslang-lora
-  python translate.py --file example.fl --model Qwen/Qwen2.5-Coder-0.5B-Instruct
-"""
-
 from __future__ import annotations
 
 import argparse

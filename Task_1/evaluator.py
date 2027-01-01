@@ -10,7 +10,6 @@ GATE_LOGIC = {
 
 
 def evaluate_scene(scene) -> dict:
-    """Evaluates all nodes in a NodeScene with cycle detection."""
     edge_map = {}
     for edge in scene.edges:
         edge_map[(edge.dst_node.node_id, edge.dst_input_idx)] = edge.src_node

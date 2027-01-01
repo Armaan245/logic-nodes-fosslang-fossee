@@ -41,7 +41,6 @@ class NodeItem(QGraphicsItem):
             | QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges
         )
 
-        # Real widgets embedded in the node body
         self.field = None
         if node_type == "Input":
             self.field = QLineEdit(str(self.value))
@@ -55,7 +54,6 @@ class NodeItem(QGraphicsItem):
             self.height = 100
             button = QPushButton("Write .txt")
             button.setStyleSheet("background:#059669; color:white; border:none; border-radius:4px;")
-            # Deferred so the file dialog opens after the click has finished
             button.clicked.connect(lambda: QTimer.singleShot(0, self._write))
             self._embed(button, 18, 66)
 
@@ -100,13 +98,11 @@ class NodeItem(QGraphicsItem):
     def paint(self, painter: QPainter, option, widget=None):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-        # Body
         border_color = QColor("#4ade80") if self.isSelected() else QColor("#52525b")
         painter.setPen(QPen(border_color, 2))
         painter.setBrush(QBrush(QColor("#27272a")))
         painter.drawRoundedRect(0, 0, self.width, self.height, 8, 8)
 
-        # Header
         painter.setPen(QPen(QColor("#f4f4f5")))
         painter.setBrush(QBrush(QColor("#3f3f46")))
         painter.drawRoundedRect(0, 0, self.width, 28, 8, 8)
@@ -114,20 +110,17 @@ class NodeItem(QGraphicsItem):
         painter.setFont(QFont("Sans", 9, QFont.Weight.Bold))
         painter.drawText(QRectF(10, 4, self.width - 20, 22), self.node_type)
 
-        # Value / status readout inside body
         painter.setFont(QFont("Sans", 9))
         if self.node_type != "Input" and self.status_text:
             painter.setPen(QColor("#e4e4e7"))
             painter.drawText(QRectF(18, 36, self.width - 28, 24), self.status_text)
 
-        # Input sockets (left)
         painter.setBrush(QBrush(QColor("#60a5fa")))
         painter.setPen(QPen(QColor("#e4e4e7"), 1.5))
         for i in range(self.input_count):
             y = 44 + i * 24
             painter.drawEllipse(-6, y - 5, 10, 10)
 
-        # Output socket (right)
         if self.has_output:
             painter.setBrush(QBrush(QColor("#f59e0b")))
             y = int(self.height / 2)

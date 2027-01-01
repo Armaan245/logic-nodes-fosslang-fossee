@@ -67,7 +67,6 @@ class MainWindow(QMainWindow):
     def _build_menus(self):
         menubar = self.menuBar()
 
-        # File
         file_menu = menubar.addMenu("File")
 
         act_new = QAction("New", self)
@@ -92,7 +91,6 @@ class MainWindow(QMainWindow):
         act_exit.triggered.connect(self.close)
         file_menu.addAction(act_exit)
 
-        # Edit
         edit_menu = menubar.addMenu("Edit")
 
         act_undo = QAction("Undo", self)
@@ -127,7 +125,6 @@ class MainWindow(QMainWindow):
         act_delete.triggered.connect(self.delete_selection)
         edit_menu.addAction(act_delete)
 
-        # Window
         window_menu = menubar.addMenu("Window")
 
         act_dark = QAction("Dark Theme", self)
@@ -138,7 +135,6 @@ class MainWindow(QMainWindow):
         act_light.triggered.connect(lambda: self.apply_theme("light"))
         window_menu.addAction(act_light)
 
-    # --- Tab & History Helpers ---
 
     def current_view(self) -> NodeEditorView | None:
         widget = self.tabs.currentWidget()
@@ -245,7 +241,6 @@ class MainWindow(QMainWindow):
             state["undo"].append(snap)
             state["redo"].clear()
 
-    # --- File Actions ---
 
     def open_file(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -289,7 +284,6 @@ class MainWindow(QMainWindow):
         state["path"] = path
         self.tabs.setTabText(self.tabs.currentIndex(), os.path.basename(path))
 
-    # --- Edit Actions ---
 
     def undo(self):
         view = self.current_view()
@@ -395,7 +389,6 @@ class MainWindow(QMainWindow):
         evaluate_scene(scene)
         self._push_snapshot(view)
 
-    # --- Theme ---
 
     def apply_theme(self, theme_name: str):
         app = QApplication.instance()
@@ -404,7 +397,6 @@ class MainWindow(QMainWindow):
         self.current_theme = theme_name
         app.setStyleSheet(LIGHT_QSS if theme_name == "light" else DARK_QSS)
 
-        # Keep canvas grid legible on theme switches
         for i in range(self.tabs.count()):
             widget = self.tabs.widget(i)
             if isinstance(widget, NodeEditorView):

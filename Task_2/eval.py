@@ -1,18 +1,4 @@
 #!/usr/bin/env python3
-"""Evaluation harness for FossLang -> Python 3 translation models.
-
-Supports:
-  - Zero-shot base model:  python eval.py --mode zero-shot
-  - LoRA fine-tuned model: python eval.py --mode lora --adapter adapters/qwen-fosslang-lora
-
-Default base model: Qwen/Qwen2.5-Coder-1.5B-Instruct
-(also compatible with Qwen/Qwen2.5-Coder-0.5B-Instruct via --model).
-
-Outputs:
-  - Task_2/results/metrics.json      (preserves per-mode runs under "runs")
-  - Task_2/results/predictions.json  (per-program predictions and unit-test results)
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -31,8 +17,6 @@ DEFAULT_MODEL = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
 DEFAULT_TEST_FILE = SCRIPT_DIR / "data" / "test.json"
 DEFAULT_OUTPUT_DIR = SCRIPT_DIR / "results"
 
-# Used for zero-shot, training, LoRA evaluation and the CLI. It deliberately contains
-# no FossLang grammar, as the task requires for the zero-shot baseline.
 SYSTEM_PROMPT = "Translate FossLang programs to Python 3. Output only the Python code."
 
 _FENCE_RE = re.compile(r"```(?:python3?|py)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
@@ -112,19 +96,16 @@ print(json.dumps({
 
 
 def strip_code_fences(text: str) -> str:
-    """Extract Python code from markdown fences if present, otherwise trim cleanly."""
     cleaned = text.strip()
     match = _FENCE_RE.search(cleaned)
     if match:
         return match.group(1).strip()
-    # Handle truncated/unclosed leading or trailing fences
     cleaned = re.sub(r"^```(?:python3?|py)?\s*\n?", "", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\n?```\s*$", "", cleaned)
     return cleaned.strip()
 
 
 def check_syntax(python_code: str) -> tuple[bool, str | None]:
-    """Check Python 3 syntax validity via ast.parse."""
     try:
         ast.parse(python_code)
         return True, None
@@ -138,7 +119,6 @@ def run_unit_tests(
     tests: list[dict[str, Any]],
     timeout: float = 2.0,
 ) -> dict[str, Any]:
-    """Execute candidate Python code against all unit tests in an isolated subprocess."""
     payload = json.dumps({"code": python_code, "fn_name": fn_name, "tests": tests})
     try:
         proc = subprocess.run(
@@ -183,7 +163,6 @@ def run_unit_tests(
 
 
 def build_messages(fosslang_code: str) -> list[dict[str, str]]:
-    """Build chat messages for translation."""
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {
@@ -198,7 +177,6 @@ def load_model_and_tokenizer(
     adapter_path: str | None = None,
     load_in_4bit: bool = False,
 ) -> tuple[Any, Any]:
-    """Lazily load Hugging Face model/tokenizer and optional PEFT LoRA adapter."""
     try:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -245,7 +223,6 @@ def load_model_and_tokenizer(
             raise FileNotFoundError(f"No adapter_config.json in {adapter_dir}: not a LoRA adapter")
         print(f"Loading LoRA adapter from {adapter_dir}...", file=sys.stderr)
         model = PeftModel.from_pretrained(model, str(adapter_dir))
-        # LoRA B matrices start at zero. All zeros means no trained weights were loaded.
         lora_b = [p for n, p in model.named_parameters() if "lora_B" in n]
         if not any(p.abs().sum().item() > 0 for p in lora_b):
             raise RuntimeError("Adapter weights did not load (all LoRA B matrices are zero).")
@@ -260,7 +237,6 @@ def generate_translation(
     fosslang_code: str,
     max_new_tokens: int = 256,
 ) -> str:
-    """Generate raw Python translation for a single FossLang snippet."""
     import torch
 
     messages = build_messages(fosslang_code)
@@ -299,7 +275,6 @@ def evaluate_predictions(
     raw_outputs: list[str],
     timeout: float = 2.0,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Score stripped predictions for Syntax Validity Rate and Pass@1."""
     predictions: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
     by_category: dict[str, dict[str, int]] = {}

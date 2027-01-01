@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""QLoRA fine-tuning for FossLang -> Python 3. Saves only the LoRA adapter.
-
-    python train_lora.py            (needs a CUDA GPU, e.g. a Colab T4)
-"""
 import argparse
 import json
 from pathlib import Path
@@ -19,7 +15,7 @@ DEFAULT_ADAPTER = SCRIPT_DIR / "adapters" / "qwen-fosslang-lora"
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="QLoRA fine-tuning for FossLang -> Python 3.")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--output", type=Path, default=DEFAULT_ADAPTER)
     parser.add_argument("--epochs", type=float, default=3)
@@ -46,7 +42,6 @@ def main() -> None:
         )
         model = prepare_model_for_kbit_training(model)
 
-    # Same prompt as evaluation; loss is computed on the Python completion only.
     rows = json.loads((SCRIPT_DIR / "data" / "train.json").read_text(encoding="utf-8"))
     dataset = Dataset.from_list([
         {
@@ -82,7 +77,7 @@ def main() -> None:
         ),
     )
     trainer.train()
-    trainer.save_model(str(args.output))  # PEFT model: writes adapter files only
+    trainer.save_model(str(args.output))
     tokenizer.save_pretrained(str(args.output))
 
     if not (args.output / "adapter_model.safetensors").is_file():

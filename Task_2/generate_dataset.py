@@ -1,18 +1,4 @@
 #!/usr/bin/env python3
-"""Deterministic synthetic dataset generator for FossLang -> Python 3 translation.
-
-Generates:
-  - Task_2/data/train.json  (400 paired examples across 5 categories)
-  - Task_2/data/test.json   (30 held-out programs with unit tests)
-
-FossLang grammar covered:
-  - Variables & arithmetic: `set x := expr;` with `+`, `-`, `*`, `/`, `%`
-  - 1-based lists & length: `list a := [10, 20, 30];`, `a@1` -> `a[0]`, `a@i` -> `a[i - 1]`, `len(a)`
-  - Conditionals: `when (cond) do ... otherwise ... end` (and optional `otherwise`)
-  - Inclusive counter loops: `loop i from a to b do ... end` -> `for i in range(a, b + 1):`
-  - Functions: `fn name(p1, p2) -> ... give expr; end` -> `def name(p1, p2): ... return expr`
-"""
-
 from __future__ import annotations
 
 import ast
@@ -29,7 +15,6 @@ TARGET_TRAIN_COUNT = 400
 
 
 def _exec_and_verify(fn_name: str, python_code: str, tests: list[dict[str, Any]]) -> None:
-    """Validate syntax with ast.parse and verify every test case against the reference code."""
     ast.parse(python_code)
     namespace: dict[str, Any] = {}
     exec(python_code, namespace)
@@ -54,7 +39,6 @@ def _build_entry(
     python_code: str,
     test_args_list: list[list[Any]],
 ) -> dict[str, Any]:
-    """Build a dataset entry by executing reference Python to compute verified expected outputs."""
     ast.parse(python_code)
     namespace: dict[str, Any] = {}
     exec(python_code, namespace)
@@ -62,7 +46,6 @@ def _build_entry(
     tests = []
     for args in test_args_list:
         expected = fn(*args)
-        # Verify JSON serializability
         json.dumps(args)
         json.dumps(expected)
         tests.append({"args": args, "expected": expected})
@@ -877,9 +860,7 @@ def build_train_set(rng: random.Random, total: int = TARGET_TRAIN_COUNT) -> list
 
 
 def build_held_out_test_set() -> list[dict[str, Any]]:
-    """30 hand-crafted, held-out FossLang -> Python 3 programs with zero overlap with train."""
     raw_cases: list[tuple[str, str, str, str, list[list[Any]]]] = [
-        # --- Arithmetic & vars (5) ---
         (
             "arithmetic_vars",
             "calc_shipping_cost",
@@ -950,7 +931,6 @@ end""",
     return perim - area""",
             [[3, 4], [2, 2], [6, 5]],
         ),
-        # --- 1-based lists & length (6) ---
         (
             "lists_1based",
             "first_plus_last",
@@ -1032,7 +1012,6 @@ end""",
         return len(buf)""",
             [[[1, 2]], [[10, 20, 30, 40]], [[5, 6, 7, 8, 9]]],
         ),
-        # --- Conditionals (6) ---
         (
             "conditionals",
             "classify_temp",
@@ -1152,7 +1131,6 @@ end""",
         return num * 3 + 1""",
             [[8], [5], [0]],
         ),
-        # --- Inclusive loops (6) ---
         (
             "loops_functions",
             "inclusive_range_sum",
@@ -1268,7 +1246,6 @@ end""",
     return res""",
             [[2, 0], [3, 4], [5, 2]],
         ),
-        # --- Multi-feature compositional (7) ---
         (
             "compositional",
             "sum_positive_list",
@@ -1425,7 +1402,6 @@ def main() -> None:
     train_data = build_train_set(rng, TARGET_TRAIN_COUNT)
     test_data = build_held_out_test_set()
 
-    # Ensure zero leakage between train and test
     train_fns = {item["fn_name"] for item in train_data}
     test_fns = {item["fn_name"] for item in test_data}
     overlap_fns = train_fns & test_fns
@@ -1447,7 +1423,6 @@ def main() -> None:
     print(f"Generated {len(train_data)} train pairs -> {train_path}")
     print(f"Generated {len(test_data)} held-out test programs -> {test_path}")
 
-    # Summary by category
     for label, split in (("train", train_data), ("test", test_data)):
         counts: dict[str, int] = {}
         for item in split:

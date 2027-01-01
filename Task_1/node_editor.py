@@ -13,7 +13,7 @@ class NodeScene(QGraphicsScene):
         self.nodes = {}
         self.edges = []
         self.temp_edge = None
-        self.on_change = None  # set by MainWindow to record undo history
+        self.on_change = None
         self.setSceneRect(-2000, -2000, 4000, 4000)
         self._bg_color = QColor("#18181b")
         self._grid_color = QColor("#27272a")
@@ -116,7 +116,6 @@ class NodeEditorView(QGraphicsView):
         if event.button() == Qt.MouseButton.LeftButton:
             pos = self.mapToScene(event.position().toPoint())
 
-            # 1. Start a wire if pressed near an amber output socket
             src_node = self.scene_obj.find_output_node(pos)
             if src_node is not None:
                 self.scene_obj.temp_edge = EdgeItem(src_node, is_temp=True)
@@ -139,7 +138,6 @@ class NodeEditorView(QGraphicsView):
         if event.button() == Qt.MouseButton.LeftButton:
             pos = self.mapToScene(event.position().toPoint())
 
-            # Finish wiring if we were dragging a temp edge
             if self.scene_obj.temp_edge is not None:
                 temp = self.scene_obj.temp_edge
                 self.scene_obj.temp_edge = None
@@ -164,7 +162,6 @@ class NodeEditorView(QGraphicsView):
                 return
 
         super().mouseReleaseEvent(event)
-        # Records node moves; unchanged scenes are ignored by the history
         self.scene_obj.commit()
 
     def write_output(self, node):

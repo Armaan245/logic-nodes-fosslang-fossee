@@ -100,14 +100,36 @@ The same short prompt, with no FossLang grammar, is used for the zero-shot basel
 
 ## Zero-Shot vs. Taught Model
 
-_Fill in from the table printed by `eval.py` after both runs._
+30 held-out programs, Google Colab T4, greedy decoding.
+
+| Metric | Zero-shot | QLoRA fine-tuned |
+| --- | :---: | :---: |
+| Syntax validity (`ast.parse`) | 30/30 (100%) | 30/30 (100%) |
+| Pass@1 | 28/30 (93.3%) | 30/30 (100%) |
+| Arithmetic and variables | 5/5 | 5/5 |
+| 1-based lists | 4/6 | 6/6 |
+| Conditionals | 6/6 | 6/6 |
+| Loops and functions | 6/6 | 6/6 |
+| Compositional | 7/7 | 7/7 |
+
+The test set is small and synthetic, generated from templates like those used for training, so 30/30 does not show that the model handles all FossLang programs.
 
 ## Failure Cases
 
-_Fill in 2-3 cases from `failure_samples` in `results/metrics.json`._
+The fine-tuned model had no failures on this test set. Both zero-shot failures come from FossLang's 1-based indexing.
+
+| Program | FossLang | Zero-shot output | Why it failed |
+| --- | --- | --- | --- |
+| `endpoint_diff_len` | `seq@last_idx - seq@1` | `seq[last_idx] - seq[0]` | Converted the constant index but not the variable one, raising `IndexError`. |
+| `list_literal_middle` | `table@3`, `table@1` | `table[3]`, `table[1]` | Copied the indices unchanged, so it read the wrong elements (got 40, expected 30). |
+
+## LoRA Adapter
+
+The adapter is in `adapters/qwen-fosslang-lora/`. Base model weights are not included.
 
 ## AI-Usage Disclosure
 
 - The directory setup, `generate_dataset.py`, `eval.py`, `translate.py`, `requirements.txt` and the starter README were created with AI assistance.
 - `train_lora.py`, `train_qlora.ipynb`, and the prompt, adapter-loading and results-saving changes in `eval.py` were written by Claude.
-- _Add what you reviewed, ran and changed yourself._
+- The text of the results and failure sections was drafted by Claude from the output files.
+- I ran the training and both evaluations on Google Colab.

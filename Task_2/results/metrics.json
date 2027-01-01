@@ -1,0 +1,127 @@
+{
+  "latest_mode": "lora",
+  "runs": {
+    "zero-shot": {
+      "timestamp_utc": "2027-01-01T18:27:24.970409+00:00",
+      "mode": "zero-shot",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "adapter": null,
+      "test_file": "test.json",
+      "total_programs": 30,
+      "syntax_valid_count": 30,
+      "syntax_validity_rate": 1.0,
+      "pass_at_1_count": 28,
+      "pass_at_1_rate": 0.9333,
+      "by_category": {
+        "arithmetic_vars": {
+          "total": 5,
+          "syntax_valid": 5,
+          "pass_at_1": 5
+        },
+        "lists_1based": {
+          "total": 6,
+          "syntax_valid": 6,
+          "pass_at_1": 4
+        },
+        "conditionals": {
+          "total": 6,
+          "syntax_valid": 6,
+          "pass_at_1": 6
+        },
+        "loops_functions": {
+          "total": 6,
+          "syntax_valid": 6,
+          "pass_at_1": 6
+        },
+        "compositional": {
+          "total": 7,
+          "syntax_valid": 7,
+          "pass_at_1": 7
+        }
+      },
+      "failure_samples": [
+        {
+          "id": "test_008",
+          "category": "lists_1based",
+          "fn_name": "endpoint_diff_len",
+          "syntax_valid": true,
+          "error_type": "IndexError",
+          "error": "Test #0 raised IndexError: list index out of range",
+          "failed_test": {
+            "index": 0,
+            "args": [
+              [
+                2,
+                5,
+                11
+              ]
+            ],
+            "expected": 9
+          },
+          "fosslang": "fn endpoint_diff_len(seq) ->\n    set last_idx := len(seq);\n    give seq@last_idx - seq@1;\nend",
+          "reference_python": "def endpoint_diff_len(seq):\n    last_idx = len(seq)\n    return seq[last_idx - 1] - seq[0]",
+          "predicted_python": "def endpoint_diff_len(seq):\n    last_idx = len(seq)\n    return seq[last_idx] - seq[0]"
+        },
+        {
+          "id": "test_009",
+          "category": "lists_1based",
+          "fn_name": "list_literal_middle",
+          "syntax_valid": true,
+          "error_type": "AssertionError",
+          "error": "Test #0 mismatch for args=[0]: expected=30, got=40",
+          "failed_test": {
+            "index": 0,
+            "args": [
+              0
+            ],
+            "expected": 30,
+            "actual": 40
+          },
+          "fosslang": "fn list_literal_middle(delta) ->\n    list table := [10, 20, 30, 40, 50];\n    set mid := table@3;\n    give mid + delta * table@1;\nend",
+          "reference_python": "def list_literal_middle(delta):\n    table = [10, 20, 30, 40, 50]\n    mid = table[2]\n    return mid + delta * table[0]",
+          "predicted_python": "def list_literal_middle(delta):\n    table = [10, 20, 30, 40, 50]\n    mid = table[3]\n    return mid + delta * table[1]"
+        }
+      ]
+    },
+    "lora": {
+      "timestamp_utc": "2027-01-01T18:34:54.979010+00:00",
+      "mode": "lora",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "adapter": "adapters/qwen-fosslang-lora",
+      "test_file": "test.json",
+      "total_programs": 30,
+      "syntax_valid_count": 30,
+      "syntax_validity_rate": 1.0,
+      "pass_at_1_count": 30,
+      "pass_at_1_rate": 1.0,
+      "by_category": {
+        "arithmetic_vars": {
+          "total": 5,
+          "syntax_valid": 5,
+          "pass_at_1": 5
+        },
+        "lists_1based": {
+          "total": 6,
+          "syntax_valid": 6,
+          "pass_at_1": 6
+        },
+        "conditionals": {
+          "total": 6,
+          "syntax_valid": 6,
+          "pass_at_1": 6
+        },
+        "loops_functions": {
+          "total": 6,
+          "syntax_valid": 6,
+          "pass_at_1": 6
+        },
+        "compositional": {
+          "total": 7,
+          "syntax_valid": 7,
+          "pass_at_1": 7
+        }
+      },
+      "failure_samples": []
+    }
+  }
+}
